@@ -1,5 +1,18 @@
-Ask Joyride to open an app, scroll a page or point out a button. Start a voice session from the app, a home screen widget or Quick Settings. A pointer shows where Joyride is working.
+Joyride Gemini Edition is a voice-driven AI agent for Android, powered by Google's Gemini API. Ask it to inspect your screen, find controls, and help complete tasks using accessibility and screen analysis.
 
-Joyride uses Android Accessibility to read screen content, tap, scroll and type on your behalf. During a session, your screen and microphone audio are shared with OpenAI. Tap Stop to end sharing. Sessions end automatically after 10 minutes.
+FEATURES
+• Use one or more Gemini API keys. Keys are encrypted on-device.
+• Route requests across available keys and recover from rate limits and temporary service errors.
+• Control apps with semantic accessibility actions and visual screen analysis.
+• Start voice sessions from Joyride, a home-screen widget, or a Quick Settings tile.
 
-Requires a 32-bit or 64-bit ARM device running Android 13 or later and a ChatGPT account with access to Skydive. Joyride is an independent experiment by fun.inc and is not affiliated with OpenAI.
+GETTING STARTED
+Add a Gemini API key from Google AI Studio, enable Joyride Controls in Android Accessibility settings, then start a session and approve screen capture. Microphone permission is needed for voice input.
+
+PRIVACY
+During an active session, screen content and microphone audio may be sent to Google Gemini to process your requests. API keys are stored encrypted on your device. Do not share sensitive information with the agent.
+
+REQUIREMENTS
+Android 13 or later on a 32-bit or 64-bit ARM device. A Gemini API key is required; Google account, API availability, and billing requirements are subject to Google's terms.
+
+Joyride Gemini Edition is an independent community fork of the open-source Joyride Android app by fun.inc. It is not affiliated with or endorsed by fun.inc, Google, or OpenAI. See this project's repository and LICENSE for source and attribution.

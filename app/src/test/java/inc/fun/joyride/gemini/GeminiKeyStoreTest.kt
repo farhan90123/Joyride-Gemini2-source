@@ -18,12 +18,12 @@ class GeminiKeyStoreTest {
         assertFalse(store.hasAnyKey)
 
         // Add 10 keys (proving no hardcoded limit of 3).
-        val added = (1..10).map { i -> store.addKey("AIzaTestKeyValue000000000000000$i") }
+        val added = (1..10).map { i -> store.addKey("test-api-key-value-$i") }
         assertEquals(10, store.listEntries().size)
         assertTrue(store.hasUsableKey)
 
         // Duplicate key is ignored rather than duplicated.
-        val dup = store.addKey("AIzaTestKeyValue0000000000000001")
+        val dup = store.addKey("test-api-key-value-1")
         assertEquals(added.first().id, dup.id)
         assertEquals(10, store.listEntries().size)
 
@@ -39,8 +39,8 @@ class GeminiKeyStoreTest {
     @Test
     fun masksKeysAndTracksEnableDisableAndReplace() {
         val store = GeminiKeyStore(InMemoryKeyStorage())
-        val entry = store.addKey("AIzaSySecretKey1234567890ABCD")
-        assertEquals("AIza••••ABCD", entry.maskedKey)
+        val entry = store.addKey("TestSecretKey1234567890ABCD")
+        assertEquals("Test••••ABCD", entry.maskedKey)
         assertFalse(entry.toString().contains("SecretKey"))
 
         store.setEnabled(entry.id, false)
@@ -50,9 +50,9 @@ class GeminiKeyStoreTest {
         store.setEnabled(entry.id, true)
         assertTrue(store.hasUsableKey)
 
-        val replaced = store.updateKeySecret(entry.id, "AIzaSyBrandNewKey99999999WXYZ")
+        val replaced = store.updateKeySecret(entry.id, "TestNewSecretKey99999999WXYZ")
         assertNotNull(replaced)
-        assertEquals("AIza••••WXYZ", replaced!!.maskedKey)
+        assertEquals("Test••••WXYZ", replaced!!.maskedKey)
         assertEquals(KeyValidationStatus.UNKNOWN, replaced.validationStatus)
     }
 }

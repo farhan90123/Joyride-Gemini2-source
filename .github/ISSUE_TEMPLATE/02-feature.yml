@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement to Joyride.
+description: Suggest an improvement to Joyride Gemini Edition.
 body:
   - type: textarea
     id: request

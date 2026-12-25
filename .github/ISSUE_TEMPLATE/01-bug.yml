@@ -4,9 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Joyride requires Android 13 or later. Check the [latest release](https://github.com/fundotinc/joyride/releases/latest) and [existing issues](https://github.com/fundotinc/joyride/issues) first.
-
-        If Google Play Protect blocked installation, please add your details to [#34](https://github.com/fundotinc/joyride/issues/34).
+        Joyride Gemini Edition requires Android 13 or later. Check this repository's [latest release](https://github.com/farhan90123/Joyride-Gemini2-source/releases/latest) and [existing issues](https://github.com/farhan90123/Joyride-Gemini2-source/issues) first.
   - type: input
     id: phone
     attributes:
@@ -25,8 +23,8 @@ body:
     id: joyride
     attributes:
       label: Joyride version
-      description: If installation failed, use the version on the download page.
-      placeholder: "0.1.27"
+      description: If installation failed, use the version shown in the app or release notes.
+      placeholder: "1.0.1-gemini"
     validations:
       required: true
   - type: textarea

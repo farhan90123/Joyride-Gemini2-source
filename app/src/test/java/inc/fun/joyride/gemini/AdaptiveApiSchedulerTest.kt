@@ -24,7 +24,7 @@ class AdaptiveApiSchedulerTest {
     @Test
     fun singleKeyExecutesNormally() = runBlocking {
         val store = GeminiKeyStore(InMemoryKeyStorage())
-        store.addKey("AIzaSingleKey0000000000000001")
+        store.addKey("test-api-key-single-1")
         val scheduler = AdaptiveApiScheduler(
             store,
             FakeGeminiTransport { _, _, _ -> JSONObject().put("ok", true) }
@@ -38,9 +38,9 @@ class AdaptiveApiSchedulerTest {
     @Test
     fun multiKeyParallelExecutionMeasuresRealSpeedup() = runBlocking {
         val store = GeminiKeyStore(InMemoryKeyStorage())
-        store.addKey("AIzaKeyOne0000000000000000001", projectGroup = "proj-a")
-        store.addKey("AIzaKeyTwo0000000000000000002", projectGroup = "proj-b")
-        store.addKey("AIzaKeyThree00000000000000003", projectGroup = "proj-c")
+        store.addKey("test-api-key-one-1", projectGroup = "proj-a")
+        store.addKey("test-api-key-two-2", projectGroup = "proj-b")
+        store.addKey("test-api-key-three-3", projectGroup = "proj-c")
 
         val scheduler = AdaptiveApiScheduler(
             store,
@@ -61,8 +61,8 @@ class AdaptiveApiSchedulerTest {
     @Test
     fun rateLimitOnOneKeyFailsOverToAnotherEligibleKey() = runBlocking {
         val store = GeminiKeyStore(InMemoryKeyStorage())
-        store.addKey("AIzaBadKey0000000000000000001")
-        store.addKey("AIzaGoodKey000000000000000002")
+        store.addKey("test-api-key-bad-1")
+        store.addKey("test-api-key-good-2")
 
         val calls = AtomicInteger(0)
         val scheduler = AdaptiveApiScheduler(
@@ -87,7 +87,7 @@ class AdaptiveApiSchedulerTest {
     @Test
     fun triesAllConfiguredKeysBeforeReturningFailure() = runBlocking {
         val store = GeminiKeyStore(InMemoryKeyStorage())
-        (1..5).forEach { i -> store.addKey("AIzaPoolKey000000000000000000$i") }
+        (1..5).forEach { i -> store.addKey("test-api-key-pool-$i") }
 
         val calls = AtomicInteger(0)
         val scheduler = AdaptiveApiScheduler(
@@ -118,8 +118,8 @@ class AdaptiveApiSchedulerTest {
     @Test
     fun waitsForRateLimitBackoffThenRetriesThePool() = runBlocking {
         val store = GeminiKeyStore(InMemoryKeyStorage())
-        store.addKey("AIzaWaitKey0000000000000000001")
-        store.addKey("AIzaWaitKey0000000000000000002")
+        store.addKey("test-api-key-wait-1")
+        store.addKey("test-api-key-wait-2")
 
         val clock = AtomicLong(1_000L)
         val callsByKey = ConcurrentHashMap<String, AtomicInteger>()
@@ -164,7 +164,7 @@ class AdaptiveApiSchedulerTest {
         assertFalse(invalidClassification.switchKeyEligible)
 
         val store = GeminiKeyStore(InMemoryKeyStorage())
-        store.addKey("AIzaTransient4000000000000000001")
+        store.addKey("test-api-key-transient-400-1")
         val clock = AtomicLong(1_000L)
         val calls = AtomicInteger(0)
         val scheduler = AdaptiveApiScheduler(
@@ -190,15 +190,16 @@ class AdaptiveApiSchedulerTest {
     @Test
     fun detectsSharedQuotaWarningAndRedactsKeys() {
         val store = GeminiKeyStore(InMemoryKeyStorage())
-        store.addKey("AIzaSharedA000000000000000001", projectGroup = "same-project")
-        store.addKey("AIzaSharedB000000000000000002", projectGroup = "same-project")
+        store.addKey("test-api-key-shared-a", projectGroup = "same-project")
+        store.addKey("test-api-key-shared-b", projectGroup = "same-project")
         val scheduler = AdaptiveApiScheduler(
             store,
             FakeGeminiTransport { _, _, _ -> JSONObject() }
         )
         assertTrue(scheduler.snapshot().sharedQuotaWarning)
 
-        val leaked = "Error with key AIzaSyD1234567890ABCDEFGHIJKLMNOPQR"
+        val fakeApiKey = "AIza" + "SyD1234567890ABCDEFGHIJKLMNOPQR"
+        val leaked = "Error with key $fakeApiKey"
         val scrubbed = GeminiErrorClassifier.redactKey(leaked)
         assertFalse(scrubbed.contains("AIzaSyD"))
         assertTrue(scrubbed.contains("[REDACTED_KEY]"))

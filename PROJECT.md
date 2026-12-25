@@ -40,4 +40,4 @@ No ChatGPT account or OpenAI subscription is required. Users provide one or more
 - [x] Implement `GeminiLiveVoiceClient` + `ModularVoicePipeline`
 - [x] Build onboarding, key manager, and performance dashboard UI
 - [x] Write unit tests for key store, scheduler, dHash, and tool schemas
-- [ ] Run unit tests and build debug APK (next step)
+- [ ] Run unit tests and produce a signed APK for the next public release
