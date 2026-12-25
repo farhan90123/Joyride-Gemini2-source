@@ -1,0 +1,51 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">Joyride</string>
+    <string name="gemini_settings_title">Gemini API &amp; Keys</string>
+    <string name="gemini_performance_dashboard">Performance Dashboard</string>
+    <string name="gemini_type_task">Type a task…</string>
+    <string name="skydive_access_title">Gemini API key required</string>
+    <string name="skydive_access_detail">Add your Gemini API key from Google AI Studio to power Joyride.</string>
+    <string name="switch_account">Manage Gemini API Keys</string>
+    <string name="controls_name">Joyride Controls</string>
+    <string name="controls_wait">Connecting to Joyride Controls…</string>
+    <string name="controls_timeout">Joyride Controls didn’t connect. Tap Start to try again.</string>
+    <string name="controls_hint">Tap %1$s.\nBlocked? Return to Joyride.</string>
+    <string name="home_credit">Joyride · Powered by Google Gemini</string>
+    <string name="more_options">More options</string>
+    <string name="replay_setup">Replay setup</string>
+    <string name="sign_out">Clear API keys</string>
+    <string name="widget_name">Start Joyride</string>
+    <string name="widget_description">Start a Gemini voice session with Joy.</string>
+    <string name="add_widget">Add Widget to Home</string>
+    <string name="add_tile">Add to Quick Settings</string>
+    <string name="tile_active">Active</string>
+    <string name="tile_inactive">Inactive</string>
+    <string name="tile_already_added">Joyride is already in Quick Settings.</string>
+    <string name="manual_tile">Open Quick Settings, tap Edit, and add Joyride.</string>
+    <string name="manual_widget">Touch and hold an empty spot on your Home screen, then choose Widgets → Joyride → Start Joyride.</string>
+    <!-- The animation paints each dot independently. -->
+    <string name="connecting" tools:ignore="TypographyEllipsis">Connecting...</string>
+    <string name="listening">Listening</string>
+    <string name="mute_microphone">Mute microphone</string>
+    <string name="unmute_microphone">Unmute microphone</string>
+    <string name="microphone_muted">Microphone muted</string>
+    <string name="connecting_muted">Connecting with microphone muted…</string>
+    <string name="voice_greeting">"Let's ride!"</string>
+    <string name="working">Working</string>
+    <string name="access">During a session, Joyride reads the focused window, taps, swipes and edits text on your behalf using your Gemini API key. Screen sharing starts separately. Return to Joyride and tap Stop to end control.</string>
+    <string name="meet_joy">Open the foil pouch to meet Joy</string>
+    <string name="greeting">"Hi, I'm Joy."</string>
+    <string name="sharing_notice">While in use, Joyride sends microphone and selected screen captures directly to the Google Gemini API using your own key.</string>
+    <string name="enable_controls">Turn on %1$s to let Joy use any apps you have installed.</string>
+    <string name="access_help_title">Did Android block Joyride?</string>
+    <string name="access_help">In App info, tap ⋮ and choose\n<b>Allow restricted settings</b>.</string>
+    <string name="open_app_info">Open App info</string>
+    <string name="retry_title">Back to Accessibility</string>
+    <string name="retry_help">Tap <b>^1</b>, then turn on\n<b>Use ^1</b>.</string>
+    <string name="still_blocked">Still blocked?</string>
+    <string name="open_accessibility">Open Accessibility</string>
+    <string name="start_voice">Start Joyride with Gemini</string>
+    <string name="stop_session">Stop Joyride</string>
+    <string name="session_active">Joyride Gemini is active</string>
+    <string name="pill_timeout">Max session length hit</string>
+</resources>
