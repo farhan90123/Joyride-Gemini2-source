@@ -4,6 +4,7 @@
 
 ### Reliability
 - Retry Gemini requests across all eligible API keys, honor rate-limit backoff periods, and retry the key pool with bounded attempts when every key is temporarily unavailable.
+- Interpret structured HTTP 400 statuses and retry only explicitly transient errors; return permanent invalid-request errors immediately.
 
 ## 1.0.0-gemini (2026-12-25)
 

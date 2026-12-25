@@ -150,6 +150,44 @@ class AdaptiveApiSchedulerTest {
     }
 
     @Test
+    fun retriesHttp400OnlyWhenGeminiMarksItAsTransient() = runBlocking {
+        val transientError =
+            """{"error":{"code":400,"status":"UNAVAILABLE","message":"Temporary backend issue"}}"""
+        val transientClassification = GeminiErrorClassifier.classifyHttp(400, transientError)
+        assertTrue(transientClassification.retryable)
+        assertEquals(GeminiErrorKind.SERVER_ERROR, transientClassification.kind)
+
+        val invalidRequest =
+            """{"error":{"code":400,"status":"INVALID_ARGUMENT","message":"Invalid request"}}"""
+        val invalidClassification = GeminiErrorClassifier.classifyHttp(400, invalidRequest)
+        assertFalse(invalidClassification.retryable)
+        assertFalse(invalidClassification.switchKeyEligible)
+
+        val store = GeminiKeyStore(InMemoryKeyStorage())
+        store.addKey("AIzaTransient4000000000000000001")
+        val clock = AtomicLong(1_000L)
+        val calls = AtomicInteger(0)
+        val scheduler = AdaptiveApiScheduler(
+            store,
+            FakeGeminiTransport { _, _, _ ->
+                if (calls.incrementAndGet() == 1) {
+                    throw GeminiApiException(transientClassification)
+                }
+                JSONObject().put("recovered", true)
+            },
+            clock = clock::get,
+            sleep = { duration -> clock.addAndGet(duration) }
+        )
+
+        val result = scheduler.executeSingle(ScheduledSubtask("transient-400", "gemini-helium", JSONObject()))
+
+        assertTrue(result.succeeded)
+        assertEquals(2, result.attempts)
+        assertEquals(2, calls.get())
+        assertTrue(clock.get() >= 2_000L)
+    }
+
+    @Test
     fun detectsSharedQuotaWarningAndRedactsKeys() {
         val store = GeminiKeyStore(InMemoryKeyStorage())
         store.addKey("AIzaSharedA000000000000000001", projectGroup = "same-project")

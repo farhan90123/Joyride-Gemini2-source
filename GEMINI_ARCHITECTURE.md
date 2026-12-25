@@ -44,4 +44,4 @@ Dynamic model discovery merges live results from `GET /v1beta/models` (authentic
 
 ## 7. Error Handling & Recovery
 `GeminiErrorClassifier.kt` classifies: `INVALID_API_KEY`, `UNAVAILABLE_CREDENTIALS`, `RATE_LIMITED`, `QUOTA_EXHAUSTED`, `TIMEOUT`, `NETWORK_DISCONNECTED`, `SERVER_ERROR`, `UNSUPPORTED_MODEL`, `INVALID_REQUEST`, `MALFORMED_RESPONSE`, `TOOL_EXECUTION_FAILED`, `ACCESSIBILITY_DISCONNECTED`, `PERMISSION_DENIED`, `CANCELLED`.
-All potential API keys are scrubbed from error strings via `redactKey`.
+HTTP 400 responses are classified from Google's structured status and retry metadata: transient statuses retry with bounded backoff, key-specific failures can fail over, and ordinary `INVALID_ARGUMENT` requests are not retried. All potential API keys are scrubbed from error strings via `redactKey`.
