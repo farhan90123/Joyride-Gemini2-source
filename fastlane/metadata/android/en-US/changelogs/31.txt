@@ -1,0 +1,1 @@
+Avoid Gemini HTTP 400 errors caused by overriding model generation settings. Include a sanitized explanation from Gemini when a request is still rejected.

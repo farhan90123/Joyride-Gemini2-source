@@ -52,7 +52,8 @@ object GeminiErrorClassifier {
     ): ClassifiedGeminiError {
         val parsed = runCatching { JSONObject(body.orEmpty()).optJSONObject("error") }.getOrNull()
         val status = parsed?.optString("status").orEmpty().uppercase()
-        val rawMessage = parsed?.optString("message").orEmpty().lowercase()
+        val apiMessage = parsed?.optString("message").orEmpty()
+        val rawMessage = apiMessage.lowercase()
         val retryAfterMs = parseRetryAfterMs(retryAfterHeader, parsed)
         val details = parsed?.optJSONArray("details")
         val reasons = buildSet {
@@ -136,10 +137,17 @@ object GeminiErrorClassifier {
                 )
             }
             httpCode == 400 -> {
+                val detail = redactKey(apiMessage)
+                    .replace(Regex("\\s+"), " ")
+                    .take(240)
                 ClassifiedGeminiError(
                     kind = GeminiErrorKind.INVALID_REQUEST,
                     httpCode = httpCode,
-                    userMessage = "Gemini rejected the request format (HTTP 400).",
+                    userMessage = if (detail.isBlank()) {
+                        "Gemini rejected the request format (HTTP 400)."
+                    } else {
+                        "Gemini rejected the request (HTTP 400): $detail"
+                    },
                     retryable = false,
                     switchKeyEligible = false
                 )

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2-gemini (2026-12-25)
+
+### Reliability
+- Stop forcing a non-default generation temperature that Gemini models may reject.
+- Show Gemini's sanitized HTTP 400 explanation so invalid request causes are actionable.
+
 ## 1.0.1-gemini (2026-12-25)
 
 ### Reliability

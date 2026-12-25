@@ -340,10 +340,6 @@ class GeminiAgentCoordinator(
                 )
                 .put("contents", snapshotHistory())
                 .put("tools", geminiTools)
-                .put(
-                    "generationConfig",
-                    JSONObject().put("temperature", 0.2)
-                )
 
             val apiResult = scheduler.executeSingle(
                 ScheduledSubtask(

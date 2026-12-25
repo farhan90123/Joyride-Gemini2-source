@@ -6,9 +6,9 @@ This project is not affiliated with or endorsed by fun.inc, Google, or OpenAI. O
 
 ## Download
 
-Get this edition's releases from the [Joyride Gemini releases page](https://github.com/farhan90123/Joyride-Gemini2-source/releases). The latest release does not currently have an APK attached. No APK download is available from this repository until a signed build is uploaded here.
+Get this edition's releases from the [Joyride Gemini releases page](https://github.com/farhan90123/Joyride-Gemini2-source/releases).
 
-Current source version: **1.0.1-gemini** (version code **30**).
+Current source version: **1.0.2-gemini** (version code **31**).
 
 ## What it does
 

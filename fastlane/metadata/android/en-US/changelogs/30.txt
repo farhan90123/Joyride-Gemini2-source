@@ -1,1 +1,1 @@
-Joyride Gemini Edition 1.0.1: improved recovery from Gemini rate limits and transient errors, including structured HTTP 400 responses. Updated project setup and download information.
+Joyride Gemini Edition 1.0.1: improved recovery from Gemini rate limits and transient errors, including structured HTTP 400 responses.

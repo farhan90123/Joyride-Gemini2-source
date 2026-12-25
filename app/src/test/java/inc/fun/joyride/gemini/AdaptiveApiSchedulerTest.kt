@@ -188,6 +188,25 @@ class AdaptiveApiSchedulerTest {
     }
 
     @Test
+    fun exposesSanitizedReasonForPermanentHttp400() {
+        val apiKey = "AIza" + "Abcdefghijklmnopqrstuvwxyz1234567890"
+        val body = JSONObject()
+            .put(
+                "error",
+                JSONObject()
+                    .put("status", "INVALID_ARGUMENT")
+                    .put("message", "Invalid temperature for model using key $apiKey")
+            )
+            .toString()
+
+        val classified = GeminiErrorClassifier.classifyHttp(400, body)
+
+        assertTrue(classified.userMessage.contains("Invalid temperature for model"))
+        assertFalse(classified.userMessage.contains(apiKey))
+        assertFalse(classified.retryable)
+    }
+
+    @Test
     fun detectsSharedQuotaWarningAndRedactsKeys() {
         val store = GeminiKeyStore(InMemoryKeyStorage())
         store.addKey("test-api-key-shared-a", projectGroup = "same-project")

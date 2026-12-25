@@ -24,7 +24,7 @@ body:
     attributes:
       label: Joyride version
       description: If installation failed, use the version shown in the app or release notes.
-      placeholder: "1.0.1-gemini"
+      placeholder: "1.0.2-gemini"
     validations:
       required: true
   - type: textarea
