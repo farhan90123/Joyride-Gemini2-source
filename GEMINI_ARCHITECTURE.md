@@ -21,7 +21,7 @@ Dynamic model discovery merges live results from `GET /v1beta/models` (authentic
 - **Key Scoring Formula**: Balances `activeRequests * 1000` (utilization) + `avgLatencyMs` (EMA latency) + `failRate * 800` + `projectGroup` diversity penalty (500ms) + round-robin tie-break.
 - **Shared Quota Transparency**: Keys marked with the same `projectGroup` trigger a warning in the dashboard noting they may share Google Cloud project quotas.
 - **Deduplication**: Identical in-flight requests sharing a `dedupKey` coalesce onto a single API call.
-- **Rate-Limit Handling**: Parses HTTP 429 `Retry-After` and Google `RetryInfo.retryDelay`, places the affected key in backoff, and fails over independent workloads to other eligible keys.
+- **Rate-Limit Handling**: Parses HTTP 429 `Retry-After` and Google `RetryInfo.retryDelay`, places the affected key in backoff, and fails over to other eligible keys. When the pool is exhausted by retryable errors, waits for the earliest key backoff to expire and retries the pool with bounded attempts.
 - **Speedup Telemetry**: Records real measured wall-clock time vs sum of subtask latencies (`measuredSpeedup`).
 
 ## 4. Autonomous Agent Loop
@@ -44,4 +44,4 @@ Dynamic model discovery merges live results from `GET /v1beta/models` (authentic
 
 ## 7. Error Handling & Recovery
 `GeminiErrorClassifier.kt` classifies: `INVALID_API_KEY`, `UNAVAILABLE_CREDENTIALS`, `RATE_LIMITED`, `QUOTA_EXHAUSTED`, `TIMEOUT`, `NETWORK_DISCONNECTED`, `SERVER_ERROR`, `UNSUPPORTED_MODEL`, `INVALID_REQUEST`, `MALFORMED_RESPONSE`, `TOOL_EXECUTION_FAILED`, `ACCESSIBILITY_DISCONNECTED`, `PERMISSION_DENIED`, `CANCELLED`.
-All potential API keys are scrubbed from error strings via `redactKey`.
+HTTP 400 responses are classified from Google's structured status and retry metadata: transient statuses retry with bounded backoff, key-specific failures can fail over, and ordinary `INVALID_ARGUMENT` requests are not retried. All potential API keys are scrubbed from error strings via `redactKey`.

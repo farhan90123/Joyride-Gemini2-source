@@ -5,7 +5,9 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 private class FakeGeminiTransport(
     private val handler: suspend (apiKey: String, model: String, body: JSONObject) -> JSONObject
@@ -80,6 +82,109 @@ class AdaptiveApiSchedulerTest {
         assertTrue(res.succeeded)
         assertEquals(true, res.response?.getBoolean("recovered"))
         assertEquals(1L, scheduler.snapshot().rateLimitHits)
+    }
+
+    @Test
+    fun triesAllConfiguredKeysBeforeReturningFailure() = runBlocking {
+        val store = GeminiKeyStore(InMemoryKeyStorage())
+        (1..5).forEach { i -> store.addKey("AIzaPoolKey000000000000000000$i") }
+
+        val calls = AtomicInteger(0)
+        val scheduler = AdaptiveApiScheduler(
+            store,
+            FakeGeminiTransport { key, _, _ ->
+                calls.incrementAndGet()
+                if (!key.endsWith("5")) {
+                    throw GeminiApiException(
+                        GeminiErrorClassifier.classifyHttp(
+                            429,
+                            """{"error":{"status":"RESOURCE_EXHAUSTED","message":"Rate limit"}}""",
+                            "5"
+                        )
+                    )
+                }
+                JSONObject().put("recovered", true)
+            },
+            sleep = {}
+        )
+
+        val result = scheduler.executeSingle(ScheduledSubtask("all-keys", "gemini-helium", JSONObject()))
+
+        assertTrue(result.succeeded)
+        assertEquals(5, result.attempts)
+        assertEquals(5, calls.get())
+    }
+
+    @Test
+    fun waitsForRateLimitBackoffThenRetriesThePool() = runBlocking {
+        val store = GeminiKeyStore(InMemoryKeyStorage())
+        store.addKey("AIzaWaitKey0000000000000000001")
+        store.addKey("AIzaWaitKey0000000000000000002")
+
+        val clock = AtomicLong(1_000L)
+        val callsByKey = ConcurrentHashMap<String, AtomicInteger>()
+        val scheduler = AdaptiveApiScheduler(
+            store,
+            FakeGeminiTransport { key, _, _ ->
+                val calls = callsByKey.computeIfAbsent(key) { AtomicInteger() }.incrementAndGet()
+                if (calls == 1) {
+                    throw GeminiApiException(
+                        GeminiErrorClassifier.classifyHttp(
+                            429,
+                            """{"error":{"status":"RESOURCE_EXHAUSTED","message":"Rate limit"}}""",
+                            "5"
+                        )
+                    )
+                }
+                JSONObject().put("recovered", true)
+            },
+            clock = clock::get,
+            sleep = { duration -> clock.addAndGet(duration) }
+        )
+
+        val result = scheduler.executeSingle(ScheduledSubtask("retry-pool", "gemini-helium", JSONObject()))
+
+        assertTrue(result.succeeded)
+        assertEquals(3, result.attempts)
+        assertTrue("Should honor Retry-After before retrying", clock.get() >= 6_000L)
+    }
+
+    @Test
+    fun retriesHttp400OnlyWhenGeminiMarksItAsTransient() = runBlocking {
+        val transientError =
+            """{"error":{"code":400,"status":"UNAVAILABLE","message":"Temporary backend issue"}}"""
+        val transientClassification = GeminiErrorClassifier.classifyHttp(400, transientError)
+        assertTrue(transientClassification.retryable)
+        assertEquals(GeminiErrorKind.SERVER_ERROR, transientClassification.kind)
+
+        val invalidRequest =
+            """{"error":{"code":400,"status":"INVALID_ARGUMENT","message":"Invalid request"}}"""
+        val invalidClassification = GeminiErrorClassifier.classifyHttp(400, invalidRequest)
+        assertFalse(invalidClassification.retryable)
+        assertFalse(invalidClassification.switchKeyEligible)
+
+        val store = GeminiKeyStore(InMemoryKeyStorage())
+        store.addKey("AIzaTransient4000000000000000001")
+        val clock = AtomicLong(1_000L)
+        val calls = AtomicInteger(0)
+        val scheduler = AdaptiveApiScheduler(
+            store,
+            FakeGeminiTransport { _, _, _ ->
+                if (calls.incrementAndGet() == 1) {
+                    throw GeminiApiException(transientClassification)
+                }
+                JSONObject().put("recovered", true)
+            },
+            clock = clock::get,
+            sleep = { duration -> clock.addAndGet(duration) }
+        )
+
+        val result = scheduler.executeSingle(ScheduledSubtask("transient-400", "gemini-helium", JSONObject()))
+
+        assertTrue(result.succeeded)
+        assertEquals(2, result.attempts)
+        assertEquals(2, calls.get())
+        assertTrue(clock.get() >= 2_000L)
     }
 
     @Test

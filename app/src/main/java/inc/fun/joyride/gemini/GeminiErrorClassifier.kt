@@ -51,9 +51,23 @@ object GeminiErrorClassifier {
         retryAfterHeader: String? = null
     ): ClassifiedGeminiError {
         val parsed = runCatching { JSONObject(body.orEmpty()).optJSONObject("error") }.getOrNull()
-        val status = parsed?.optString("status").orEmpty()
+        val status = parsed?.optString("status").orEmpty().uppercase()
         val rawMessage = parsed?.optString("message").orEmpty().lowercase()
         val retryAfterMs = parseRetryAfterMs(retryAfterHeader, parsed)
+        val details = parsed?.optJSONArray("details")
+        val reasons = buildSet {
+            for (i in 0 until (details?.length() ?: 0)) {
+                val detail = details?.optJSONObject(i) ?: continue
+                detail.optString("reason").takeIf { it.isNotBlank() }?.let(::add)
+                detail.optJSONObject("errorCode")
+                    ?.optString("reason")
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let(::add)
+            }
+        }
+        val isRateLimited = httpCode == 429 || status == "RESOURCE_EXHAUSTED" ||
+            reasons.any { it.uppercase() in setOf("RATE_LIMIT_EXCEEDED", "QUOTA_EXCEEDED", "USER_RATE_LIMIT_EXCEEDED") }
+        val isTransientStatus = status in setOf("ABORTED", "INTERNAL", "UNAVAILABLE", "DEADLINE_EXCEEDED")
 
         return when {
             httpCode == 401 || (httpCode == 400 && rawMessage.contains("api key not valid")) ||
@@ -66,16 +80,16 @@ object GeminiErrorClassifier {
                     switchKeyEligible = true
                 )
             }
-            httpCode == 403 -> {
+            httpCode == 403 || status == "PERMISSION_DENIED" -> {
                 ClassifiedGeminiError(
                     kind = GeminiErrorKind.INVALID_API_KEY,
                     httpCode = httpCode,
-                    userMessage = "API key does not have permission for this Gemini request (HTTP 403).",
+                    userMessage = "API key does not have permission for this Gemini request (HTTP $httpCode).",
                     retryable = false,
                     switchKeyEligible = true
                 )
             }
-            httpCode == 429 || status == "RESOURCE_EXHAUSTED" -> {
+            isRateLimited -> {
                 val isDailyQuota = rawMessage.contains("per day") || rawMessage.contains("daily") ||
                     rawMessage.contains("billing") || rawMessage.contains("quota exceeded for quota metric")
                 if (isDailyQuota && retryAfterMs == null) {
@@ -92,7 +106,7 @@ object GeminiErrorClassifier {
                     ClassifiedGeminiError(
                         kind = GeminiErrorKind.RATE_LIMITED,
                         httpCode = httpCode,
-                        userMessage = "Gemini rate limit reached (HTTP 429). Backing off.",
+                        userMessage = "Gemini rate limit reached (HTTP $httpCode). Backing off.",
                         retryable = true,
                         switchKeyEligible = true,
                         suggestedBackoffMs = wait,
@@ -106,7 +120,19 @@ object GeminiErrorClassifier {
                     httpCode = httpCode,
                     userMessage = "Selected Gemini model is unavailable for this API key (HTTP $httpCode).",
                     retryable = false,
-                    switchKeyEligible = false
+                    switchKeyEligible = true
+                )
+            }
+            isTransientStatus || retryAfterMs != null -> {
+                val wait = (retryAfterMs ?: 1_000L).coerceIn(1_000L, 120_000L)
+                ClassifiedGeminiError(
+                    kind = GeminiErrorKind.SERVER_ERROR,
+                    httpCode = httpCode,
+                    userMessage = "Gemini reported a temporary error (HTTP $httpCode). Retrying with backoff.",
+                    retryable = true,
+                    switchKeyEligible = true,
+                    suggestedBackoffMs = wait,
+                    retryAfterMs = retryAfterMs
                 )
             }
             httpCode == 400 -> {

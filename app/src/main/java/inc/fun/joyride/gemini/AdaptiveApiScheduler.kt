@@ -284,42 +284,59 @@ class AdaptiveApiScheduler(
         inProgress.incrementAndGet()
         _metrics.value = snapshot()
         try {
-            val totalKeys = keyStore.listEntries().count { it.enabled }.coerceAtLeast(1)
-            val maxAttempts = min(maxRetriesPerTask + 1, totalKeys + 1)
+            val usableKeyCount = keyStore.listEntries().count {
+                it.enabled && it.validationStatus != KeyValidationStatus.INVALID &&
+                    (it.compatibleModels.isEmpty() || task.model.removePrefix("models/") in it.compatibleModels)
+            }
+            val maxAttempts = usableKeyCount.coerceAtLeast(1) *
+                (maxRetriesPerTask.coerceAtLeast(0) + 1)
+            var retryPass = 0
 
             while (attempts < maxAttempts) {
                 currentCoroutineContext().ensureActive()
                 val keyEntry = pickBestKey(task.model, triedKeys, avoidGroups)
-                    ?: pickBestKey(task.model, emptySet(), emptySet())
+                    ?: pickBestKey(task.model, triedKeys, emptySet())
 
                 if (keyEntry == null) {
-                    val soonestBackoff = keyStore.listEntries()
-                        .filter { it.enabled && it.validationStatus != KeyValidationStatus.INVALID }
-                        .minOfOrNull { it.backoffUntilMs }
-                    val waitMs = if (soonestBackoff != null) (soonestBackoff - clock()).coerceIn(0L, 15_000L) else 0L
-                    if (waitMs > 0L && attempts < maxAttempts - 1) {
-                        sleep(waitMs)
-                        attempts++
-                        continue
+                    val retryableKeys = keyStore.listEntries().filter {
+                        it.enabled && it.validationStatus != KeyValidationStatus.INVALID &&
+                            (it.compatibleModels.isEmpty() || task.model.removePrefix("models/") in it.compatibleModels)
                     }
-                    lastError = lastError ?: ClassifiedGeminiError(
-                        kind = GeminiErrorKind.UNAVAILABLE_CREDENTIALS,
-                        userMessage = "No eligible Gemini API keys are available. Check your key settings.",
-                        retryable = false,
-                        switchKeyEligible = false
-                    )
-                    break
-                }
+                    if (retryableKeys.isEmpty()) {
+                        lastError = lastError ?: ClassifiedGeminiError(
+                            kind = GeminiErrorKind.UNAVAILABLE_CREDENTIALS,
+                            userMessage = "No eligible Gemini API keys are available. Check your key settings.",
+                            retryable = false,
+                            switchKeyEligible = false
+                        )
+                        break
+                    }
+                    if (lastError?.retryable != true || attempts >= maxAttempts) break
 
-                val secret = keyStore.getSecret(keyEntry.id) ?: run {
-                    triedKeys.add(keyEntry.id)
+                    val now = clock()
+                    val nextBackoff = retryableKeys
+                        .map { it.backoffUntilMs }
+                        .filter { it > now }
+                        .minOrNull()
+                    val waitMs = if (nextBackoff != null) {
+                        nextBackoff - now
+                    } else {
+                        lastError?.suggestedBackoffMs?.takeIf { it > 0L }
+                            ?: (500L * (1L shl retryPass.coerceIn(0, 4))).coerceAtMost(8_000L)
+                    }
+                    sleep(waitMs)
+                    triedKeys.clear()
+                    retryPass++
                     continue
                 }
 
+                attempts++
                 lastKeyId = keyEntry.id
                 lastKeyLabel = keyEntry.label
                 triedKeys.add(keyEntry.id)
-                attempts++
+                val secret = keyStore.getSecret(keyEntry.id) ?: run {
+                    continue
+                }
 
                 val reqStart = clock()
                 keyStore.markRequestStarted(keyEntry.id, reqStart)
@@ -353,12 +370,6 @@ class AdaptiveApiScheduler(
                     }
                     if (!classified.retryable && !classified.switchKeyEligible) {
                         break
-                    }
-                    val hasOtherKey = pickBestKey(task.model, triedKeys, avoidGroups) != null
-                    if (!hasOtherKey && classified.retryable && attempts < maxAttempts) {
-                        val backoff = if (classified.suggestedBackoffMs > 0) classified.suggestedBackoffMs
-                        else (500L shl (attempts - 1)).coerceAtMost(8_000L)
-                        sleep(backoff)
                     }
                 }
             }
