@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1-gemini (2026-12-25)
+
+### Reliability
+- Retry Gemini requests across all eligible API keys, honor rate-limit backoff periods, and retry the key pool with bounded attempts when every key is temporarily unavailable.
+
 ## 1.0.0-gemini (2026-12-25)
 
 ### Major Architecture Migration (OpenAI Skydive → Google Gemini)
